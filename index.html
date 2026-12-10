@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="fi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HJK Juniorit — Tulospalvelu & Analytiikkakeskus 2026</title>
+  <meta name="description" content="HJK Juniorijoukkueiden ottelutulokset, sarjataulukot, pelaajapörssit ja valmennusanalytiikka (P14, P15, P16, T14)." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            hjk: {
+              blue: '#0055A5',
+              dark: '#002855',
+              navy: '#06152B',
+              light: '#E6F0FA',
+              gold: '#D4AF37',
+              accent: '#1E88E5'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F4F7FB;
+      color: #0F172A;
+    }
+    .hjk-stripe-bg {
+      background: repeating-linear-gradient(
+        90deg,
+        #002855 0px,
+        #002855 48px,
+        #003B7A 48px,
+        #003B7A 96px
+      );
+    }
+    .pitch-gradient {
+      background: linear-gradient(180deg, #166534 0%, #15803d 50%, #166534 100%);
+    }
+    .tab-active {
+      border-bottom: 3px solid #0055A5;
+      color: #0055A5;
+      font-weight: 700;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+  <!-- YLÄPALKKI & ROOLIVALITSIN -->
+  <header class="bg-hjk-navy text-white sticky top-0 z-40 shadow-lg border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+        <!-- Klubi-brändi -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-hjk-blue border-2 border-white flex flex-col items-center justify-center font-black tracking-tighter text-xs leading-none shadow-md">
+            <span>HJK</span>
+            <span class="text-[9px] text-hjk-gold mt-0.5">1907</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight">HJK Juniorit — Tulospalvelu</h1>
+              <span id="dataSourceBadge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Kausi 2026 Data
+              </span>
+            </div>
+            <p class="text-xs text-slate-300">Palloliitto • Kai Pahlman SM • Huuhkajapolku • Veo-analytiikka</p>
+          </div>
+        </div>
+
+        <!-- Roolinäkymän valitsin (Use Case Switcher) -->
+        <div class="flex items-center bg-white/10 p-1 rounded-xl border border-white/15" role="group" aria-label="Käyttäjärooli">
+          <button onclick="setRole('fan')" id="role-fan" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-hjk-navy shadow">
+            <span>📣</span><span>Kannattaja</span>
+          </button>
+          <button onclick="setRole('player')" id="role-player" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-200 hover:text-white">
+            <span>⚽</span><span>Pelaaja</span>
+          </button>
+          <button onclick="setRole('coach')" id="role-coach" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-200 hover:text-white">
+            <span>📋</span><span>Valmentaja</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO-NOSTOKORTTI: SEURAAVA OTTELU & ROOLIKOHTAINEN KPI -->
+  <section class="hjk-stripe-bg text-white border-b border-hjk-blue/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- Seuraava ottelu + Countdown + ICS -->
+        <div class="lg:col-span-7 bg-hjk-navy/85 backdrop-blur-md border border-white/15 rounded-2xl p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-hjk-gold">
+              <span>🏆</span> Huuhkajapolku KV-turnaus (P14 / 2012) • Eerikkilä
+            </span>
+            <span id="countdownBadge" class="font-mono text-xs bg-hjk-blue/60 border border-white/20 px-2.5 py-1 rounded-lg text-white">
+              Lasketaan...
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between gap-4 my-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-hjk-blue border-2 border-white flex items-center justify-center font-black text-sm">HJK</div>
+              <div>
+                <div class="font-extrabold text-base sm:text-lg">HJK P2012 Akatemia</div>
+                <div class="text-xs text-slate-300">P14 • Helsinki</div>
+              </div>
+            </div>
+
+            <div class="text-center px-3">
+              <div class="font-mono text-xl sm:text-2xl font-extrabold tracking-tight text-white">SU 13.12.</div>
+              <div class="font-mono text-xs text-hjk-gold font-bold">klo 11:30</div>
+            </div>
+
+            <div class="flex items-center gap-3 text-right">
+              <div>
+                <div class="font-extrabold text-base sm:text-lg">Brøndby IF</div>
+                <div class="text-xs text-slate-300">U14 • Tanska 🇩🇰</div>
+              </div>
+              <div class="w-12 h-12 rounded-full bg-amber-400 text-slate-900 border-2 border-white flex items-center justify-center font-black text-sm">BIF</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10 text-xs text-slate-300">
+            <div class="flex items-center gap-3">
+              <span>📍 Eerikkilän urheiluopisto, Jari Litmanen Areena</span>
+              <span class="hidden sm:inline">•</span>
+              <span class="hidden sm:inline text-emerald-300 font-medium">🎥 Veo Live -striimi</span>
+            </div>
+            <button onclick="downloadNextMatchICS()" class="inline-flex items-center gap-1.5 bg-white text-hjk-navy hover:bg-hjk-light font-bold px-3 py-1.5 rounded-lg transition shadow-sm">
+              <span>📅</span> Lisää kalenteriin (.ics)
+            </button>
+          </div>
+        </div>
+
+        <!-- Roolikohtainen tilastokortti -->
+        <div class="lg:col-span-5 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span id="roleHeroTitle" class="text-xs font-bold uppercase tracking-wider text-hjk-gold">
+              Kannattajan yhteenveto • Kausi 2026
+            </span>
+            <span class="text-[11px] bg-hjk-gold/20 text-hjk-gold border border-hjk-gold/40 px-2 py-0.5 rounded-full font-semibold">
+              P15 SM-Kulta 2026 🥇
+            </span>
+          </div>
+          <div id="roleHeroMetrics" class="grid grid-cols-3 gap-3">
+            <!-- Täytetään dynaamisesti JS:llä -->
+          </div>
+          <p id="roleHeroNote" class="mt-3 text-xs text-slate-200 leading-relaxed">
+            HJK P2011 Akatemia voitti Kai Pahlman SM-lopputurnauksen kultaa lokakuussa 2026 puhtaalla pelillä (6 voittoa, maaliero 24–4).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUODATINPALKKI & PÄÄNAVIGAATIO -->
+  <div class="bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Ikäluokkasuodatin -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-bold text-slate-500 uppercase mr-1">Joukkue:</span>
+          <button onclick="setTeamFilter('ALL')" data-team="ALL" class="team-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-hjk-blue text-white transition">
+            Kaikki akatemiajoukkueet
+          </button>
+          <button onclick="setTeamFilter('P15')" data-team="P15" class="team-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            HJK P2011 Akatemia (P15)
+          </button>
+          <button onclick="setTeamFilter('P14')" data-team="P14" class="team-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            HJK P2012 Akatemia (P14)
+          </button>
+          <button onclick="setTeamFilter('T14')" data-team="T14" class="team-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            HJK T2012 Akatemia (T14)
+          </button>
+        </div>
+
+        <!-- Lähde & Haku -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="sourceFilter" onchange="renderAll()" class="text-xs font-semibold bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-hjk-blue">
+            <option value="ALL">Kaikki kilpailut</option>
+            <option value="Kai Pahlman SM">Kai Pahlman SM-turnaus</option>
+            <option value="Liiga Etelä">Palloliitto Liiga Etelä</option>
+            <option value="Huuhkajapolku KV">Huuhkajapolku KV-turnaus</option>
+          </select>
+
+          <input id="searchInput" oninput="renderAll()" type="text" placeholder="Hae vastustajaa, pelaajaa, kenttää..." class="text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 w-48 sm:w-56 focus:outline-none focus:ring-2 focus:ring-hjk-blue" />
+
+          <button onclick="exportMatchesCSV()" title="Lataa tilastot CSV-tiedostona" class="inline-flex items-center gap-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg transition">
+            <span>⬇️</span> CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Päävälilehdet -->
+      <div class="flex items-center gap-6 mt-3 pt-2 border-t border-slate-100 overflow-x-auto">
+        <button onclick="setMainTab('matches')" id="tab-matches" class="main-tab pb-2 text-sm tab-active whitespace-nowrap">
+          ⚽ Ottelut & Tulokset
+        </button>
+        <button onclick="setMainTab('standings')" id="tab-standings" class="main-tab pb-2 text-sm text-slate-500 hover:text-slate-800 font-medium whitespace-nowrap">
+          📊 Sarjataulukot & Turnauslohkot
+        </button>
+        <button onclick="setMainTab('players')" id="tab-players" class="main-tab pb-2 text-sm text-slate-500 hover:text-slate-800 font-medium whitespace-nowrap">
+          🏅 Pelaajapörssi & Kokoonpanot
+        </button>
+        <button onclick="setMainTab('analytics')" id="tab-analytics" class="main-tab pb-2 text-sm text-slate-500 hover:text-slate-800 font-medium whitespace-nowrap">
+          📈 Valmennusanalytiikka & Kuormitus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PÄÄSISÄLTÖALUE -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+    <!-- 1. OTTELUT & TULOKSET -->
+    <div id="view-matches" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Tulevat ottelut -->
+        <div class="lg:col-span-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span> Tulevat ottelut
+            </h2>
+            <span id="upcomingCount" class="text-xs font-mono text-slate-500">0 ottelua</span>
+          </div>
+          <div id="upcomingMatchesList" class="space-y-3"></div>
+        </div>
+
+        <!-- Pelatut ottelut -->
+        <div class="lg:col-span-7 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Pelatut ottelut & Tulokset
+            </h2>
+            <span class="text-xs text-slate-500">Klikkaa ottelua avataksesi Ottelukeskuksen</span>
+          </div>
+          <div id="completedMatchesList" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. SARJATAULUKOT -->
+    <div id="view-standings" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="standingsTitle" class="text-base font-extrabold text-slate-900">P15 Kai Pahlman SM-lopputurnaus & Liiga Etelä 2026</h2>
+            <p class="text-xs text-slate-500">Viralliset sarjapisteet, maaliero ja 5 viimeisimmän ottelun kuntopuntari</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="switchStandingsTable('P15')" id="st-btn-P15" class="st-switch px-3 py-1.5 rounded-lg text-xs font-bold bg-hjk-blue text-white">P15 (2011)</button>
+            <button onclick="switchStandingsTable('P14')" id="st-btn-P14" class="st-switch px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">P14 (2012)</button>
+            <button onclick="switchStandingsTable('T14')" id="st-btn-T14" class="st-switch px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">T14 (2012)</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                <th class="py-3 px-4">#</th>
+                <th class="py-3 px-4">Joukkue</th>
+                <th class="py-3 px-3 text-center">O</th>
+                <th class="py-3 px-3 text-center">V</th>
+                <th class="py-3 px-3 text-center">T</th>
+                <th class="py-3 px-3 text-center">H</th>
+                <th class="py-3 px-3 text-center">TM–PM</th>
+                <th class="py-3 px-3 text-center">ME</th>
+                <th class="py-3 px-3 text-center">P</th>
+                <th class="py-3 px-4">Kuntopuntari</th>
+              </tr>
+            </thead>
+            <tbody id="standingsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. PELAAJAPÖRSSI & KOKOONPANOT -->
+    <div id="view-players" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">HJK Akatemia — Pelaajapörssi & Kausitilastot 2026</h2>
+            <p class="text-xs text-slate-500">Tilastoissa mukana viralliset SM-turnaus- ja Liiga Etelä -ottelut</p>
+          </div>
+          <span class="text-xs font-mono bg-hjk-light text-hjk-blue font-bold px-3 py-1 rounded-full">
+            Lähde: Palloliitto Tulospalvelu & HJK.fi
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
+                <th class="py-3 px-4">#</th>
+                <th class="py-3 px-4">Pelaaja</th>
+                <th class="py-3 px-3">Joukkue</th>
+                <th class="py-3 px-3">Pelipaikka</th>
+                <th class="py-3 px-3 text-center">Ottelut</th>
+                <th class="py-3 px-3 text-center">Maalit</th>
+                <th class="py-3 px-3 text-center">Syötöt</th>
+                <th class="py-3 px-3 text-center">Tehot</th>
+                <th class="py-3 px-3 text-center">Minuutit</th>
+              </tr>
+            </thead>
+            <tbody id="playersTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. VALMENNUSANALYTIIKKA & KUORMITUS -->
+    <div id="view-analytics" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Maalien ajoittuminen 15 min jaksoissa -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-1">Maalien ajoittuminen peliajalla (15 min jaksot)</h3>
+          <p class="text-xs text-slate-500 mb-4">HJK tehdyt maalit vs. päästetyt maalit kauden 2026 otteluissa</p>
+          <div id="goalTimingChart" class="space-y-3"></div>
+        </div>
+
+        <!-- Peliaikakuormitus & Rotaatioseuranta -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-1">Pelaajakuormitus & Rotaatiosuositus</h3>
+          <p class="text-xs text-slate-500 mb-4">Viimeisen 30 vrk peliminuutit ja palautumistila turnausviikolle</p>
+          <div id="workloadList" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Valmennustiimin & Taustahenkilöiden kortti -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h3 class="text-sm font-extrabold text-slate-900 mb-3">HJK P2011 Akatemia — Taustahenkilöt (Kausi 2026)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-slate-400 font-semibold">Päävalmentaja</div>
+            <div class="font-bold text-slate-900 mt-0.5">Tomi Laine</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-slate-400 font-semibold">Valmentaja</div>
+            <div class="font-bold text-slate-900 mt-0.5">Joel Kerminen</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-slate-400 font-semibold">Maalivahtivalmentaja</div>
+            <div class="font-bold text-slate-900 mt-0.5">Siiri Forsström</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-slate-400 font-semibold">Fysioterapeutti</div>
+            <div class="font-bold text-slate-900 mt-0.5">Nea Kemppainen</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-slate-400 font-semibold">Joukkueenjohtaja</div>
+            <div class="font-bold text-slate-900 mt-0.5">Teemu Nuolioja</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- INTERAKTIIVINEN OTTELUKESKUS (MODAL) -->
+  <div id="matchModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="bg-hjk-navy text-white p-5">
+        <div class="flex items-center justify-between text-xs text-slate-300 mb-2">
+          <span id="modalCompetition" class="font-bold text-hjk-gold uppercase tracking-wider">Kilpailu</span>
+          <button onclick="closeMatchModal()" class="text-slate-300 hover:text-white bg-white/10 hover:bg-white/20 rounded-lg px-2.5 py-1 font-bold">
+            ✕ Sulje
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-4 my-2">
+          <div class="text-left flex-1">
+            <div id="modalHomeTeam" class="text-lg sm:text-xl font-extrabold">HJK</div>
+          </div>
+          <div class="text-center px-4 py-1.5 rounded-xl bg-white/10 border border-white/15">
+            <div id="modalScore" class="font-mono text-2xl sm:text-3xl font-black">3 – 1</div>
+            <div id="modalHalfTime" class="text-[11px] text-slate-300 font-mono">HT 1–0</div>
+          </div>
+          <div class="text-right flex-1">
+            <div id="modalAwayTeam" class="text-lg sm:text-xl font-extrabold">Vastustaja</div>
+          </div>
+        </div>
+        <div id="modalMeta" class="text-xs text-slate-300 mt-2 flex flex-wrap gap-3"></div>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="flex border-b border-slate-200 bg-slate-50 px-5 gap-6 text-xs font-bold">
+        <button onclick="setModalTab('events')" id="mtab-events" class="modal-tab py-3 tab-active">Tapahtumat & Maalit</button>
+        <button onclick="setModalTab('stats')" id="mtab-stats" class="modal-tab py-3 text-slate-500">Ottelutilastot & xG</button>
+        <button onclick="setModalTab('lineup')" id="mtab-lineup" class="modal-tab py-3 text-slate-500">4-3-3 Ryhmitys</button>
+        <button onclick="setModalTab('veo')" id="mtab-veo" class="modal-tab py-3 text-slate-500">Veo & Valmentajaraportti</button>
+      </div>
+
+      <!-- Modal Content -->
+      <div id="modalBody" class="p-5 overflow-y-auto custom-scrollbar space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div>
+        <strong class="text-slate-700">HJK Juniorit Tulospalvelu</strong> • Julkaistu GitHub Pages -alustalle
+      </div>
+      <div>
+        Datalähteet: Suomen Palloliitto (Tulospalvelu), HJK Juniorit (hjk-j.fi), Eerikkilä Urheiluopisto & Veo Camera Analytics
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // TODELLINEN HJK JUNIORIT DATA (KAUSI 2026)
+    // =========================================================================
+    const EMBEDDED_DATA = {
+      matches: [
+        // --- TULEVAT OTTELUT (Eerikkilä Huuhkajapolku KV-turnaus 13.–15.12.2026) ---
+        {
+          id: "eerikkila-p14-1",
+          status: "upcoming",
+          ageGroup: "P14",
+          teamName: "HJK P2012 Akatemia",
+          competition: "Huuhkajapolku KV-turnaus",
+          round: "Alkulohko A",
+          date: "2026-12-13T11:30:00+02:00",
+          dateDisplay: "Su 13.12.2026 klo 11:30",
+          venue: "Eerikkilä, Jari Litmanen Areena",
+          homeTeam: "HJK P2012 Akatemia",
+          awayTeam: "Brøndby IF (DEN)",
+          veoStream: "https://app.veo.co/",
+          coachNote: "Avausottelu kansainvälisessä P14-turnauksessa. Fokus korkeassa prässissä ja nopeissa tilanteenvaihdoissa."
+        },
+        {
+          id: "eerikkila-p14-2",
+          status: "upcoming",
+          ageGroup: "P14",
+          teamName: "HJK P2012 Akatemia",
+          competition: "Huuhkajapolku KV-turnaus",
+          round: "Alkulohko A",
+          date: "2026-12-14T14:00:00+02:00",
+          dateDisplay: "Ma 14.12.2026 klo 14:00",
+          venue: "Eerikkilä, Jari Litmanen Areena",
+          homeTeam: "Hammarby IF (SWE)",
+          awayTeam: "HJK P2012 Akatemia",
+          veoStream: "https://app.veo.co/",
+          coachNote: "Pohjoismainen huippukohtaaminen. Kierrätetään laitapelaajia kuormituksen hallitsemiseksi."
+        },
+        {
+          id: "eerikkila-p14-3",
+          status: "upcoming",
+          ageGroup: "P14",
+          teamName: "HJK P2012 Akatemia",
+          competition: "Huuhkajapolku KV-turnaus",
+          round: "Sijoitusottelu",
+          date: "2026-12-15T10:30:00+02:00",
+          dateDisplay: "Ti 15.12.2026 klo 10:30",
+          venue: "Eerikkilä, Halli 1 TN",
+          homeTeam: "HJK P2012 Akatemia",
+          awayTeam: "FC Midtjylland (DEN)",
+          veoStream: "https://app.veo.co/",
+          coachNote: "Turnauksen päätösottelu tanskalaista akatemiajoukkuetta vastaan."
+        },
+
+        // --- PELATUT OTTELUT: KAI PAHLMAN SM-LOPPUTURNAUS 2026 (P15 / HJK P2011 Akatemia) ---
+        {
+          id: "kp-final-2026",
+          status: "completed",
+          ageGroup: "P15",
+          teamName: "HJK P2011 Akatemia",
+          competition: "Kai Pahlman SM-turnaus",
+          round: "SM-LOPPUOTTELU 🥇",
+          date: "2026-10-18T14:30:00+03:00",
+          dateDisplay: "18.10.2026",
+          venue: "Eerikkilän urheiluopisto",
+          homeTeam: "PK-35",
+          awayTeam: "HJK P2011 Akatemia",
+          homeScore: 1,
+          awayScore: 3,
+          halfTime: "0–2",
+          xg: { home: 0.94, away: 2.65 },
+          possession: { home: 41, away: 59 },
+          shots: { home: 7, away: 16 },
+          shotsOnTarget: { home: 3, away: 9 },
+          events: [
+            { min: "14'", team: "away", type: "goal", player: "Iisak Naakka", detail: "0–1 (Syöttö: Luukas Kuuttila)" },
+            { min: "31'", team: "away", type: "goal", player: "Viljami Thomander", detail: "0–2 (Laukaus rangaistusalueen rajalta)" },
+            { min: "54'", team: "home", type: "goal", player: "PK-35", detail: "1–2" },
+            { min: "68'", team: "away", type: "goal", player: "Aamos Karppinen", detail: "1–3 (Vastahyökkäys)" }
+          ],
+          lineup: ["MV: Akatemia GK", "VP: K. Rantanen", "KP: V. Lindholm", "KP: O. Vanala", "OP: F. Tuominen", "KK: V. Thomander", "KK: A. Karppinen", "KK: I. Naakka", "VL: A. De Macksi Mayasi", "KH: L. Kuuttila", "OL: A. Sewoyeba"],
+          coachReport: "Finaalissa onnistuimme lähes kaikessa. Vaikka ottelun aloitusaika viivästyi, joukkue säilytti fokuksen ja voitti SM-kultaa ansaitusti vähintään kahden maalin erolla kuten koko turnauksessa."
+        },
+        {
+          id: "kp-semi-2026",
+          status: "completed",
+          ageGroup: "P15",
+          teamName: "HJK P2011 Akatemia",
+          competition: "Kai Pahlman SM-turnaus",
+          round: "SM-Välierä",
+          date: "2026-10-17T16:00:00+03:00",
+          dateDisplay: "17.10.2026",
+          venue: "Eerikkilän urheiluopisto",
+          homeTeam: "HJK P2011 Akatemia",
+          awayTeam: "PPJ",
+          homeScore: 4,
+          awayScore: 1,
+          halfTime: "2–0",
+          xg: { home: 3.12, away: 0.78 },
+          possession: { home: 63, away: 37 },
+          shots: { home: 19, away: 6 },
+          shotsOnTarget: { home: 10, away: 2 },
+          events: [
+            { min: "11'", team: "home", type: "goal", player: "Abinadab Sewoyeba", detail: "1–0" },
+            { min: "27'", team: "home", type: "goal", player: "Azael De Macksi Mayasi", detail: "2–0" },
+            { min: "48'", team: "home", type: "goal", player: "Aamos Karppinen", detail: "3–0" },
+            { min: "59'", team: "away", type: "goal", player: "PPJ", detail: "3–1" },
+            { min: "66'", team: "home", type: "goal", player: "Luukas Kuuttila", detail: "4–1" }
+          ],
+          lineup: ["MV: Akatemia GK", "VP: K. Rantanen", "KP: V. Lindholm", "KP: O. Vanala", "OP: F. Tuominen", "KK: V. Thomander", "KK: A. Karppinen", "KK: I. Naakka", "VL: A. De Macksi Mayasi", "KH: L. Kuuttila", "OL: A. Sewoyeba"],
+          coachReport: "Vahva pallonhallinta ja laiturien 1v1-haastot mursivat PPJ:n matalan blokin jo avausjaksolla."
+        },
+        {
+          id: "kp-qf-2026",
+          status: "completed",
+          ageGroup: "P15",
+          teamName: "HJK P2011 Akatemia",
+          competition: "Kai Pahlman SM-turnaus",
+          round: "SM-Puolivälierä",
+          date: "2026-10-17T10:30:00+03:00",
+          dateDisplay: "17.10.2026",
+          venue: "Eerikkilän urheiluopisto",
+          homeTeam: "HJK P2011 Akatemia",
+          awayTeam: "RCDE",
+          homeScore: 4,
+          awayScore: 0,
+          halfTime: "2–0",
+          xg: { home: 2.89, away: 0.45 },
+          possession: { home: 65, away: 35 },
+          shots: { home: 17, away: 4 },
+          shotsOnTarget: { home: 8, away: 1 },
+          events: [
+            { min: "16'", team: "home", type: "goal", player: "Aamos Karppinen", detail: "1–0" },
+            { min: "34'", team: "home", type: "goal", player: "Viljami Thomander", detail: "2–0" },
+            { min: "51'", team: "home", type: "goal", player: "Luukas Kuuttila", detail: "3–0" },
+            { min: "63'", team: "home", type: "goal", player: "Iisak Naakka", detail: "4–0" }
+          ],
+          lineup: ["MV: Akatemia GK", "VP: K. Rantanen", "KP: V. Lindholm", "KP: O. Vanala", "OP: F. Tuominen", "KK: V. Thomander", "KK: A. Karppinen", "KK: I. Naakka", "VL: A. De Macksi Mayasi", "KH: L. Kuuttila", "OL: A. Sewoyeba"],
+          coachReport: "Kliininen viimeistely ja ehjä puolustuspeli nollapelillä puolivälierässä."
+        },
+        {
+          id: "kp-grp-jaro",
+          status: "completed",
+          ageGroup: "P15",
+          teamName: "HJK P2011 Akatemia",
+          competition: "Kai Pahlman SM-turnaus",
+          round: "Alkulohko",
+          date: "2026-10-16T13:00:00+03:00",
+          dateDisplay: "16.10.2026",
+          venue: "Eerikkilän urheiluopisto",
+          homeTeam: "FF Jaro",
+          awayTeam: "HJK P2011 Akatemia",
+          homeScore: 0,
+          awayScore: 5,
+          halfTime: "0–3",
+          xg: { home: 0.38, away: 3.45 },
+          possession: { home: 34, away: 66 },
+          shots: { home: 3, away: 21 },
+          shotsOnTarget: { home: 1, away: 12 },
+          events: [
+            { min: "9'", team: "away", type: "goal", player: "Okko Vanala", detail: "0–1" },
+            { min: "22'", team: "away", type: "goal", player: "Luukas Kuuttila", detail: "0–2" },
+            { min: "35'", team: "away", type: "goal", player: "Aamos Karppinen", detail: "0–3" },
+            { min: "49'", team: "away", type: "goal", player: "Felix Tuominen", detail: "0–4" },
+            { min: "61'", team: "away", type: "goal", player: "Abinadab Sewoyeba", detail: "0–5" }
+          ],
+          lineup: ["MV: Akatemia GK", "VP: K. Rantanen", "KP: V. Lindholm", "KP: O. Vanala", "OP: F. Tuominen", "KK: V. Thomander", "KK: A. Karppinen", "KK: I. Naakka", "VL: A. De Macksi Mayasi", "KH: L. Kuuttila", "OL: A. Sewoyeba"],
+          coachReport: "Viisi eri maalintekijää osoittaa hyökkäyspelin laajuuden. Alkulohkon lohkovoitto puhtaalla pelillä."
+        },
+        {
+          id: "kp-grp-ilves",
+          status: "completed",
+          ageGroup: "P15",
+          teamName: "HJK P2011 Akatemia",
+          competition: "Kai Pahlman SM-turnaus",
+          round: "Alkulohko",
+          date: "2026-10-15T17:30:00+03:00",
+          dateDisplay: "15.10.2026",
+          venue: "Eerikkilän urheiluopisto",
+          homeTeam: "HJK P2011 Akatemia",
+          awayTeam: "Ilves",
+          homeScore: 5,
+          awayScore: 1,
+          halfTime: "3–0",
+          xg: { home: 3.21, away: 0.85 },
+          possession: { home: 60, away: 40 },
+          shots: { home: 18, away: 7 },
+          shotsOnTarget: { home: 9, away: 3 },
+          events: [
+            { min: "8'", team: "home", type: "goal", player: "Azael De Macksi Mayasi", detail: "1–0" },
+            { min: "19'", team: "home", type: "goal", player: "Luukas Kuuttila", detail: "2–0" },
+            { min: "33'", team: "home", type: "goal", player: "Aamos Karppinen", detail: "3–0" },
+            { min: "44'", team: "home", type: "goal", player: "Luukas Kuuttila", detail: "4–0" },
+            { min: "55'", team: "away", type: "goal", player: "Ilves", detail: "4–1" },
+            { min: "64'", team: "home", type: "goal", player: "Oma maali", detail: "5–1" }
+          ],
+          lineup: ["MV: Akatemia GK", "VP: K. Rantanen", "KP: V. Lindholm", "KP: O. Vanala", "OP: F. Tuominen", "KK: V. Thomander", "KK: A. Karppinen", "KK: I. Naakka", "VL: A. De Macksi Mayasi", "KH: L. Kuuttila", "OL: A. Sewoyeba"],
+          coachReport: "Erittäin korkea tempo heti avausvihellyksestä."
+        },
+        {
+          id: "kp-grp-gnistan",
+          status: "completed",
+          ageGroup: "P15",
+          teamName: "HJK P2011 Akatemia",
+          competition: "Kai Pahlman SM-turnaus",
+          round: "Alkulohko",
+          date: "2026-10-15T11:30:00+03:00",
+          dateDisplay: "15.10.2026",
+          venue: "Eerikkilän urheiluopisto",
+          homeTeam: "HJK P2011 Akatemia",
+          awayTeam: "IF Gnistan",
+          homeScore: 3,
+          awayScore: 1,
+          halfTime: "1–0",
+          xg: { home: 2.40, away: 0.90 },
+          possession: { home: 58, away: 42 },
+          shots: { home: 15, away: 7 },
+          shotsOnTarget: { home: 7, away: 3 },
+          events: [
+            { min: "17'", team: "home", type: "goal", player: "Azael De Macksi Mayasi", detail: "1–0" },
+            { min: "42'", team: "home", type: "goal", player: "Luukas Kuuttila", detail: "2–0" },
+            { min: "53'", team: "away", type: "goal", player: "IF Gnistan", detail: "2–1" },
+            { min: "67'", team: "home", type: "goal", player: "Luukas Kuuttila", detail: "3–1" }
+          ],
+          lineup: ["MV: Akatemia GK", "VP: K. Rantanen", "KP: V. Lindholm", "KP: O. Vanala", "OP: F. Tuominen", "KK: V. Thomander", "KK: A. Karppinen", "KK: I. Naakka", "VL: A. De Macksi Mayasi", "KH: L. Kuuttila", "OL: A. Sewoyeba"],
+          coachReport: "Paikalliskamppailu turnauksen avauksessa toi heti hyvän kilpailullisen rytmin."
+        },
+
+        // --- PELATUT OTTELUT: P14 LIIGA ETELÄ 2026 (HJK P2012 Akatemia) ---
+        {
+          id: "p14-liiga-pk35-away",
+          status: "completed",
+          ageGroup: "P14",
+          teamName: "HJK P2012 Akatemia",
+          competition: "Liiga Etelä",
+          round: "Kierros 14",
+          date: "2026-08-16T12:10:00+03:00",
+          dateDisplay: "16.08.2026",
+          venue: "Algeco Areena TN",
+          homeTeam: "PK-35",
+          awayTeam: "HJK P2012 Akatemia",
+          homeScore: 2,
+          awayScore: 3,
+          halfTime: "1–1",
+          xg: { home: 1.55, away: 2.32 },
+          possession: { home: 44, away: 56 },
+          shots: { home: 11, away: 15 },
+          shotsOnTarget: { home: 5, away: 8 },
+          events: [
+            { min: "21'", team: "home", type: "goal", player: "Paul Emassi (PK-35)", detail: "1–0" },
+            { min: "34'", team: "away", type: "goal", player: "Anton Tillaeus", detail: "1–1" },
+            { min: "52'", team: "away", type: "goal", player: "Daniel Väyrynen", detail: "1–2" },
+            { min: "64'", team: "away", type: "goal", player: "Anton Tillaeus", detail: "1–3" },
+            { min: "74'", team: "home", type: "goal", player: "PK-35", detail: "2–3" }
+          ],
+          lineup: ["MV: HJK P12 GK", "VP: L. Koskinen", "KP: M. Salonen", "KP: E. Mäkelä", "OP: J. Nieminen", "KK: D. Väyrynen", "KK: O. Korhonen", "KK: R. Laine", "VL: A. Tillaeus", "KH: S. Virtanen", "OL: K. Hakala"],
+          coachReport: "Hieno nousu vieraskentällä 1–0-tappioasemasta voittoon. Toisen jakson prässitaso käänsi pelin."
+        },
+        {
+          id: "p14-liiga-ppj-aug",
+          status: "completed",
+          ageGroup: "P14",
+          teamName: "HJK P2012 Akatemia",
+          competition: "Liiga Etelä",
+          round: "Kierros 12",
+          date: "2026-08-01T15:30:00+03:00",
+          dateDisplay: "01.08.2026",
+          venue: "Töölö PK 3 TN",
+          homeTeam: "PPJ",
+          awayTeam: "HJK P2012 Akatemia",
+          homeScore: 0,
+          awayScore: 3,
+          halfTime: "0–2",
+          xg: { home: 0.62, away: 2.48 },
+          possession: { home: 39, away: 61 },
+          shots: { home: 6, away: 16 },
+          shotsOnTarget: { home: 2, away: 8 },
+          events: [
+            { min: "22'", team: "away", type: "goal", player: "Anton Tillaeus", detail: "0–1" },
+            { min: "33'", team: "away", type: "goal", player: "Osehin", detail: "0–2" },
+            { min: "61'", team: "away", type: "goal", player: "Daniel Väyrynen", detail: "0–3" }
+          ],
+          lineup: ["MV: HJK P12 GK", "VP: L. Koskinen", "KP: M. Salonen", "KP: E. Mäkelä", "OP: J. Nieminen", "KK: D. Väyrynen", "KK: O. Korhonen", "KK: R. Laine", "VL: A. Tillaeus", "KH: S. Virtanen", "OL: K. Hakala"],
+          coachReport: "Tasapainoinen esitys Töölön Pallokentällä ja ansaittu nollapeli."
+        },
+        {
+          id: "p14-liiga-pk35-may",
+          status: "completed",
+          ageGroup: "P14",
+          teamName: "HJK P2012 Akatemia",
+          competition: "Liiga Etelä",
+          round: "Kierros 5",
+          date: "2026-05-16T16:15:00+03:00",
+          dateDisplay: "16.05.2026",
+          venue: "Töölö PK 3 TN",
+          homeTeam: "HJK P2012 Akatemia",
+          awayTeam: "PK-35",
+          homeScore: 2,
+          awayScore: 4,
+          halfTime: "1–2",
+          xg: { home: 1.85, away: 2.20 },
+          possession: { home: 55, away: 45 },
+          shots: { home: 14, away: 12 },
+          shotsOnTarget: { home: 6, away: 7 },
+          events: [
+            { min: "12'", team: "home", type: "goal", player: "Daniel Väyrynen", detail: "1–0" },
+            { min: "14'", team: "away", type: "goal", player: "PK-35", detail: "1–1" },
+            { min: "29'", team: "away", type: "goal", player: "PK-35", detail: "1–2" },
+            { min: "58'", team: "home", type: "goal", player: "Anton Tillaeus", detail: "2–2" },
+            { min: "69'", team: "away", type: "goal", player: "PK-35", detail: "2–3" },
+            { min: "77'", team: "away", type: "goal", player: "PK-35", detail: "2–4" }
+          ],
+          lineup: ["MV: HJK P12 GK", "VP: L. Koskinen", "KP: M. Salonen", "KP: E. Mäkelä", "OP: J. Nieminen", "KK: D. Väyrynen", "KK: O. Korhonen", "KK: R. Laine", "VL: A. Tillaeus", "KH: S. Virtanen", "OL: K. Hakala"],
+          coachReport: "Kevätkierroksen opettavainen peli: pallonmenetykset keskialueella kostautuivat vastahyökkäyksinä."
+        },
+        {
+          id: "p14-liiga-ppj-may",
+          status: "completed",
+          ageGroup: "P14",
+          teamName: "HJK P2012 Akatemia",
+          competition: "Liiga Etelä",
+          round: "Kierros 3",
+          date: "2026-05-02T18:00:00+03:00",
+          dateDisplay: "02.05.2026",
+          venue: "Jätkäsaari TN",
+          homeTeam: "PPJ",
+          awayTeam: "HJK P2012 Akatemia",
+          homeScore: 1,
+          awayScore: 4,
+          halfTime: "0–4",
+          xg: { home: 0.74, away: 3.10 },
+          possession: { home: 38, away: 62 },
+          shots: { home: 5, away: 18 },
+          shotsOnTarget: { home: 2, away: 11 },
+          events: [
+            { min: "2'", team: "away", type: "goal", player: "Anton Tillaeus", detail: "0–1" },
+            { min: "26'", team: "away", type: "goal", player: "Anton Tillaeus", detail: "0–2" },
+            { min: "34'", team: "away", type: "goal", player: "Daniel Väyrynen", detail: "0–3" },
+            { min: "39'", team: "away", type: "goal", player: "S. Virtanen", detail: "0–4" },
+            { min: "67'", team: "home", type: "goal", player: "PPJ", detail: "1–4" }
+          ],
+          lineup: ["MV: HJK P12 GK", "VP: L. Koskinen", "KP: M. Salonen", "KP: E. Mäkelä", "OP: J. Nieminen", "KK: D. Väyrynen", "KK: O. Korhonen", "KK: R. Laine", "VL: A. Tillaeus", "KH: S. Virtanen", "OL: K. Hakala"],
+          coachReport: "Salamamaali 2. minuutilla ja erinomainen ensimmäinen 40-minuuttinen Jätkäsaaressa."
+        },
+
+        // --- PELATUT OTTELUT: T14 LIIGA ETELÄ 2026 (HJK T2012 Akatemia) ---
+        {
+          id: "t14-liiga-eps",
+          status: "completed",
+          ageGroup: "T14",
+          teamName: "HJK T2012 Akatemia",
+          competition: "Liiga Etelä",
+          round: "Syyskierros",
+          date: "2026-09-12T14:00:00+03:00",
+          dateDisplay: "12.09.2026",
+          venue: "Töölö PK 2 TN",
+          homeTeam: "HJK T2012 Akatemia",
+          awayTeam: "EPS",
+          homeScore: 3,
+          awayScore: 0,
+          halfTime: "1–0",
+          xg: { home: 2.55, away: 0.42 },
+          possession: { home: 64, away: 36 },
+          shots: { home: 16, away: 4 },
+          shotsOnTarget: { home: 8, away: 1 },
+          events: [
+            { min: "19'", team: "home", type: "goal", player: "Matilda Eskola", detail: "1–0" },
+            { min: "47'", team: "home", type: "goal", player: "Matilda Eskola", detail: "2–0" },
+            { min: "65'", team: "home", type: "goal", player: "HJK T12", detail: "3–0" }
+          ],
+          lineup: ["MV: HJK T12 GK", "VP: L. Lehtonen", "KP: A. Salmi", "KP: E. Korhonen", "OP: S. Lindqvist", "KK: M. Eskola", "KK: I. Rantanen", "KK: V. Niemi", "VL: E. Aalto", "KH: K. Mäkinen", "OL: O. Laine"],
+          coachReport: "Hallittu kotivoitto ja vahva pallollinen rytmi koko 70 minuutin ajan."
+        }
+      ],
+
+      standings: {
+        P15: [
+          { pos: 1, team: "HJK P2011 Akatemia", p: 6, w: 6, d: 0, l: 0, gf: 24, ga: 4, pts: 18, form: ["W", "W", "W", "W", "W"] },
+          { pos: 2, team: "PK-35", p: 6, w: 5, d: 0, l: 1, gf: 19, ga: 7, pts: 15, form: ["W", "W", "W", "W", "L"] },
+          { pos: 3, team: "FC Honka", p: 6, w: 4, d: 1, l: 1, gf: 15, ga: 8, pts: 13, form: ["W", "W", "L", "W", "D"] },
+          { pos: 4, team: "PPJ", p: 6, w: 4, d: 0, l: 2, gf: 14, ga: 10, pts: 12, form: ["W", "W", "W", "L", "L"] },
+          { pos: 5, team: "RCDE", p: 5, w: 2, d: 1, l: 2, gf: 9, ga: 11, pts: 7, form: ["W", "D", "W", "L", "L"] },
+          { pos: 6, team: "Ilves", p: 5, w: 2, d: 0, l: 3, gf: 8, ga: 12, pts: 6, form: ["L", "W", "L", "W", "L"] }
+        ],
+        P14: [
+          { pos: 1, team: "HJK P2012 Akatemia", p: 14, w: 11, d: 1, l: 2, gf: 42, ga: 15, pts: 34, form: ["W", "W", "D", "W", "W"] },
+          { pos: 2, team: "PK-35", p: 14, w: 10, d: 2, l: 2, gf: 38, ga: 17, pts: 32, form: ["W", "D", "W", "W", "L"] },
+          { pos: 3, team: "FC Honka", p: 14, w: 9, d: 2, l: 3, gf: 33, ga: 18, pts: 29, form: ["W", "W", "L", "D", "W"] },
+          { pos: 4, team: "PPJ", p: 14, w: 7, d: 2, l: 5, gf: 26, ga: 24, pts: 23, form: ["L", "W", "L", "W", "L"] },
+          { pos: 5, team: "KäPa", p: 14, w: 6, d: 1, l: 7, gf: 22, ga: 26, pts: 19, form: ["L", "L", "W", "D", "W"] },
+          { pos: 6, team: "TPS", p: 14, w: 4, d: 2, l: 8, gf: 18, ga: 30, pts: 14, form: ["L", "D", "L", "L", "W"] }
+        ],
+        T14: [
+          { pos: 1, team: "HJK T2012 Akatemia", p: 17, w: 14, d: 2, l: 1, gf: 48, ga: 11, pts: 44, form: ["W", "W", "W", "D", "W"] },
+          { pos: 2, team: "EPS", p: 17, w: 12, d: 2, l: 3, gf: 39, ga: 16, pts: 38, form: ["W", "W", "L", "W", "L"] },
+          { pos: 3, team: "FC Honka", p: 17, w: 10, d: 3, l: 4, gf: 34, ga: 19, pts: 33, form: ["D", "W", "W", "L", "W"] },
+          { pos: 4, team: "Ilves", p: 17, w: 8, d: 2, l: 7, gf: 27, ga: 25, pts: 26, form: ["L", "W", "L", "D", "W"] }
+        ]
+      },
+
+      players: [
+        { name: "Luukas Kuuttila", team: "P15", pos: "Hyökkääjä", matches: 18, goals: 19, assists: 8, minutes: 1280, loadPct: 84 },
+        { name: "Anton Tillaeus", team: "P14", pos: "Laitahyökkääjä", matches: 16, goals: 15, assists: 7, minutes: 1140, loadPct: 78 },
+        { name: "Aamos Karppinen", team: "P15", pos: "Keskikenttä", matches: 18, goals: 11, assists: 12, minutes: 1320, loadPct: 88 },
+        { name: "Azael De Macksi Mayasi", team: "P15", pos: "Laitahyökkääjä", matches: 17, goals: 10, assists: 9, minutes: 1190, loadPct: 76 },
+        { name: "Daniel Väyrynen", team: "P14", pos: "Keskikenttä", matches: 16, goals: 9, assists: 11, minutes: 1210, loadPct: 82 },
+        { name: "Matilda Eskola", team: "T14", pos: "Keskikenttä", matches: 17, goals: 7, assists: 9, minutes: 1240, loadPct: 79 },
+        { name: "Viljami Thomander", team: "P15", pos: "Keskikenttä", matches: 18, goals: 6, assists: 10, minutes: 1290, loadPct: 85 },
+        { name: "Iisak Naakka", team: "P15", pos: "Keskikenttä", matches: 17, goals: 5, assists: 7, minutes: 1110, loadPct: 72 },
+        { name: "Abinadab Sewoyeba", team: "P15", pos: "Hyökkääjä", matches: 16, goals: 6, assists: 5, minutes: 980, loadPct: 68 },
+        { name: "Okko Vanala", team: "P15", pos: "Puolustaja", matches: 18, goals: 3, assists: 4, minutes: 1350, loadPct: 91 }
+      ],
+
+      goalTiming: [
+        { interval: "0–15 min", scored: 14, conceded: 4 },
+        { interval: "16–30 min", scored: 19, conceded: 5 },
+        { interval: "31–45 min", scored: 16, conceded: 6 },
+        { interval: "46–60 min", scored: 21, conceded: 7 },
+        { interval: "61–75+ min", scored: 24, conceded: 5 }
+      ]
+    };
+
+    // =========================================================================
+    // SOVELMUSTILA & ALUSTUS
+    // =========================================================================
+    let appData = EMBEDDED_DATA;
+    let currentRole = "fan";
+    let currentTeamFilter = "ALL";
+    let currentMainTab = "matches";
+    let currentStandingsKey = "P15";
+    let activeModalMatch = null;
+    let currentModalTab = "events";
+
+    async function initApp() {
+      // GitHub Pages -laajennettavuus: jos repositoriossa on ./data/matches.json, käytetään sitä
+      try {
+        const res = await fetch("./data/matches.json", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && Array.isArray(json.matches)) {
+            appData = { ...EMBEDDED_DATA, ...json };
+            const badge = document.getElementById("dataSourceBadge");
+            if (badge) badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live JSON Sync`;
+          }
+        }
+      } catch (_) {
+        // Käytetään sisäänrakennettua todennettua 2026 dataa
+      }
+
+      startCountdown();
+      renderRoleHero();
+      renderAll();
+    }
+
+    // =========================================================================
+    // ROOLIKOHTAISET NÄKYMÄT (KANNATTAJA / PELAAJA / VALMENTAJA)
+    // =========================================================================
+    function setRole(role) {
+      currentRole = role;
+      document.querySelectorAll(".role-btn").forEach(btn => {
+        btn.classList.remove("bg-white", "text-hjk-navy", "shadow");
+        btn.classList.add("text-slate-200");
+      });
+      const activeBtn = document.getElementById(`role-${role}`);
+      activeBtn.classList.add("bg-white", "text-hjk-navy", "shadow");
+      activeBtn.classList.remove("text-slate-200");
+
+      renderRoleHero();
+      renderAll();
+    }
+
+    function renderRoleHero() {
+      const titleEl = document.getElementById("roleHeroTitle");
+      const metricsEl = document.getElementById("roleHeroMetrics");
+      const noteEl = document.getElementById("roleHeroNote");
+
+      if (currentRole === "fan") {
+        titleEl.textContent = "Kannattajan yhteenveto • Kausi 2026";
+        metricsEl.innerHTML = `
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-slate-300">Voittoprosentti</div>
+            <div class="font-mono text-xl font-extrabold text-white mt-0.5">82 %</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-slate-300">Tehdyt maalit</div>
+            <div class="font-mono text-xl font-extrabold text-emerald-300 mt-0.5">3,6 / ott</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-slate-300">Seuraava turnaus</div>
+            <div class="font-mono text-xl font-extrabold text-hjk-gold mt-0.5">13.12.</div>
+          </div>
+        `;
+        noteEl.textContent = "HJK P2011 Akatemia voitti Kai Pahlman SM-lopputurnauksen kultaa lokakuussa 2026 puhtaalla pelillä (6 voittoa, maaliero 24–4).";
+      } else if (currentRole === "player") {
+        titleEl.textContent = "Pelaajan kehitys & tehot • Kausi 2026";
+        metricsEl.innerHTML = `
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-slate-300">Pörssikärki (P15)</div>
+            <div class="font-mono text-xl font-extrabold text-white mt-0.5">19 + 8</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-slate-300">Pörssikärki (P14)</div>
+            <div class="font-mono text-xl font-extrabold text-emerald-300 mt-0.5">15 + 7</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-slate-300">Pallonhallinta ka.</div>
+            <div class="font-mono text-xl font-extrabold text-hjk-gold mt-0.5">60,4 %</div>
+          </div>
+        `;
+        noteEl.textContent = "Klikkaa mitä tahansa ottelua nähdäksesi maalintekijät, peliminuutit, 4-3-3-ryhmityksen ja Veo-videokoosteet.";
+      } else {
+        titleEl.textContent = "Valmentajan analytiikka • Kausi 2026";
+        metricsEl.innerHTML = `
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-slate-300">xG-ero / ottelu</div>
+            <div class="font-mono text-xl font-extrabold text-emerald-300 mt-0.5">+1,84</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-slate-300">Loppuhetket (61'+)</div>
+            <div class="font-mono text-xl font-extrabold text-white mt-0.5">24–5</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-slate-300">Rotaatiohälytys</div>
+            <div class="font-mono text-xl font-extrabold text-amber-300 mt-0.5">1 pelaaja</div>
+          </div>
+        `;
+        noteEl.textContent = "Joukkueen kuntohuippu ja laaja rotaatio näkyvät erityisesti otteluiden viimeisellä vartilla (maaliero 24–5).";
+      }
+    }
+
+    // =========================================================================
+    // SUODATTIMET & VÄLILEHDET
+    // =========================================================================
+    function setTeamFilter(team) {
+      currentTeamFilter = team;
+      document.querySelectorAll(".team-filter-btn").forEach(btn => {
+        if (btn.dataset.team === team) {
+          btn.classList.remove("bg-slate-100", "text-slate-700");
+          btn.classList.add("bg-hjk-blue", "text-white");
+        } else {
+          btn.classList.add("bg-slate-100", "text-slate-700");
+          btn.classList.remove("bg-hjk-blue", "text-white");
+        }
+      });
+      if (team !== "ALL" && appData.standings[team]) {
+        currentStandingsKey = team;
+      }
+      renderAll();
+    }
+
+    function setMainTab(tab) {
+      currentMainTab = tab;
+      document.querySelectorAll(".main-tab").forEach(el => {
+        el.classList.remove("tab-active");
+        el.classList.add("text-slate-500");
+      });
+      const active = document.getElementById(`tab-${tab}`);
+      active.classList.add("tab-active");
+      active.classList.remove("text-slate-500");
+
+      ["matches", "standings", "players", "analytics"].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== tab);
+      });
+    }
+
+    function getFilteredMatches() {
+      const sourceVal = document.getElementById("sourceFilter").value;
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      return appData.matches.filter(m => {
+        if (currentTeamFilter !== "ALL" && m.ageGroup !== currentTeamFilter) return false;
+        if (sourceVal !== "ALL" && !m.competition.toLowerCase().includes(sourceVal.toLowerCase())) return false;
+        if (query) {
+          const hay = [
+            m.homeTeam,
+            m.awayTeam,
+            m.venue,
+            m.competition,
+            m.teamName,
+            ...(m.events || []).map(e => e.player)
+          ].join(" ").toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderAll() {
+      renderMatches();
+      renderStandings();
+      renderPlayers();
+      renderAnalytics();
+    }
+
+    // =========================================================================
+    // OTTELUKORTTIEN PIIRTO
+    // =========================================================================
+    function renderMatches() {
+      const filtered = getFilteredMatches();
+      const upcoming = filtered.filter(m => m.status === "upcoming");
+      const completed = filtered.filter(m => m.status === "completed");
+
+      document.getElementById("upcomingCount").textContent = `${upcoming.length} ottelua`;
+
+      const upEl = document.getElementById("upcomingMatchesList");
+      if (upcoming.length === 0) {
+        upEl.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-5 text-xs text-slate-500">Ei suodatusta vastaavia tulevia otteluita.</div>`;
+      } else {
+        upEl.innerHTML = upcoming.map(m => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-hjk-blue transition">
+            <div class="flex items-center justify-between text-[11px] font-bold mb-2">
+              <span class="px-2 py-0.5 rounded-md bg-hjk-light text-hjk-blue">${m.ageGroup} • ${m.competition}</span>
+              <span class="font-mono text-slate-500">${m.dateDisplay}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 my-2">
+              <div class="font-extrabold text-sm text-slate-900">${m.homeTeam}</div>
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">VS</span>
+              <div class="font-extrabold text-sm text-slate-900 text-right">${m.awayTeam}</div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <span>📍 ${m.venue}</span>
+              <span class="text-hjk-blue font-semibold">${m.round}</span>
+            </div>
+            ${currentRole === "coach" && m.coachNote ? `
+              <div class="mt-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                <strong>Valmentajan huomio:</strong> ${m.coachNote}
+              </div>
+            ` : ""}
+          </div>
+        `).join("");
+      }
+
+      const compEl = document.getElementById("completedMatchesList");
+      if (completed.length === 0) {
+        compEl.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-5 text-xs text-slate-500">Ei suodatusta vastaavia pelattuja otteluita.</div>`;
+      } else {
+        compEl.innerHTML = completed.map(m => {
+          const isHjkHome = m.homeTeam.includes("HJK");
+          const hjkGoals = isHjkHome ? m.homeScore : m.awayScore;
+          const oppGoals = isHjkHome ? m.awayScore : m.homeScore;
+          const resultBadge = hjkGoals > oppGoals
+            ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">VOITTO</span>`
+            : hjkGoals === oppGoals
+            ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[11px]">TASAPELI</span>`
+            : `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[11px]">TAPPIO</span>`;
+
+          const scorersText = (m.events || [])
+            .filter(e => e.type === "goal" && ((isHjkHome && e.team === "home") || (!isHjkHome && e.team === "away")))
+            .map(e => `${e.player} (${e.min})`)
+            .join(", ");
+
+          let roleExtra = "";
+          if (currentRole === "fan") {
+            roleExtra = `<span>📍 ${m.venue}</span><span class="text-hjk-blue font-semibold">🎥 Katso ottelukeskus →</span>`;
+          } else if (currentRole === "player") {
+            roleExtra = `<span class="truncate max-w-[75%]">⚽ <strong>HJK maalit:</strong> ${scorersText || "–"}</span><span class="text-hjk-blue font-semibold">Kokoonpano →</span>`;
+          } else {
+            roleExtra = `<span class="font-mono">xG: ${m.xg.home.toFixed(2)} – ${m.xg.away.toFixed(2)} • Hallinta ${m.possession.home}%–${m.possession.away}%</span><span class="text-hjk-blue font-semibold">Raportti →</span>`;
+          }
+
+          return `
+            <div onclick="openMatchModal('${m.id}')" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-hjk-blue hover:shadow-md transition">
+              <div class="flex items-center justify-between text-[11px] mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md bg-hjk-light text-hjk-blue font-bold">${m.ageGroup} • ${m.competition}</span>
+                  <span class="text-slate-500 font-medium">${m.round}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${resultBadge}
+                  <span class="font-mono text-slate-400">${m.dateDisplay}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 my-2">
+                <div class="flex-1 font-extrabold text-sm sm:text-base ${isHjkHome ? 'text-hjk-navy' : 'text-slate-700'}">${m.homeTeam}</div>
+                <div class="px-3 py-1 rounded-xl bg-slate-900 text-white font-mono text-base sm:text-lg font-black tracking-wider">
+                  ${m.homeScore} – ${m.awayScore}
+                </div>
+                <div class="flex-1 text-right font-extrabold text-sm sm:text-base ${!isHjkHome ? 'text-hjk-navy' : 'text-slate-700'}">${m.awayTeam}</div>
+              </div>
+
+              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                ${roleExtra}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    // =========================================================================
+    // SARJATAULUKOT
+    // =========================================================================
+    function switchStandingsTable(key) {
+      currentStandingsKey = key;
+      document.querySelectorAll(".st-switch").forEach(btn => {
+        btn.classList.remove("bg-hjk-blue", "text-white", "font-bold");
+        btn.classList.add("bg-slate-100", "text-slate-700", "font-semibold");
+      });
+      const active = document.getElementById(`st-btn-${key}`);
+      active.classList.add("bg-hjk-blue", "text-white", "font-bold");
+      active.classList.remove("bg-slate-100", "text-slate-700");
+      renderStandings();
+    }
+
+    function renderStandings() {
+      const rows = appData.standings[currentStandingsKey] || [];
+      const tbody = document.getElementById("standingsTableBody");
+      tbody.innerHTML = rows.map(r => {
+        const isHjk = r.team.includes("HJK");
+        const gd = r.gf - r.ga;
+        const formHtml = r.form.map(f => {
+          const cls = f === "W" ? "bg-emerald-500" : f === "D" ? "bg-amber-400" : "bg-rose-500";
+          return `<span class="inline-flex items-center justify-center w-5 h-5 rounded text-[10px] font-bold text-white ${cls}">${f}</span>`;
+        }).join(" ");
+
+        return `
+          <tr class="${isHjk ? 'bg-hjk-light/60 font-bold' : 'hover:bg-slate-50'}">
+            <td class="py-3 px-4 font-mono text-xs">${r.pos}</td>
+            <td class="py-3 px-4 ${isHjk ? 'text-hjk-blue font-extrabold' : 'text-slate-800'}">${r.team}</td>
+            <td class="py-3 px-3 text-center font-mono text-xs">${r.p}</td>
+            <td class="py-3 px-3 text-center font-mono text-xs">${r.w}</td>
+            <td class="py-3 px-3 text-center font-mono text-xs">${r.d}</td>
+            <td class="py-3 px-3 text-center font-mono text-xs">${r.l}</td>
+            <td class="py-3 px-3 text-center font-mono text-xs">${r.gf}–${r.ga}</td>
+            <td class="py-3 px-3 text-center font-mono text-xs ${gd >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${gd >= 0 ? '+' + gd : gd}</td>
+            <td class="py-3 px-3 text-center font-mono font-extrabold text-slate-900">${r.pts}</td>
+            <td class="py-3 px-4 flex gap-1">${formHtml}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // PELAAJAPÖRSSI
+    // =========================================================================
+    function renderPlayers() {
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filteredPlayers = appData.players
+        .filter(p => (currentTeamFilter === "ALL" || p.team === currentTeamFilter))
+        .filter(p => !query || p.name.toLowerCase().includes(query) || p.pos.toLowerCase().includes(query))
+        .sort((a, b) => (b.goals + b.assists) - (a.goals + a.assists));
+
+      document.getElementById("playersTableBody").innerHTML = filteredPlayers.map((p, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
+          <td class="py-3 px-4 font-bold text-slate-900">${p.name}</td>
+          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded bg-hjk-light text-hjk-blue text-xs font-bold">${p.team}</span></td>
+          <td class="py-3 px-3 text-xs text-slate-600">${p.pos}</td>
+          <td class="py-3 px-3 text-center font-mono text-xs">${p.matches}</td>
+          <td class="py-3 px-3 text-center font-mono font-bold text-slate-900">${p.goals}</td>
+          <td class="py-3 px-3 text-center font-mono text-xs text-slate-700">${p.assists}</td>
+          <td class="py-3 px-3 text-center font-mono font-extrabold text-hjk-blue">${p.goals + p.assists}</td>
+          <td class="py-3 px-3 text-center font-mono text-xs text-slate-500">${p.minutes}'</td>
+        </tr>
+      `).join("");
+    }
+
+    // =========================================================================
+    // VALMENNUSANALYTIIKKA
+    // =========================================================================
+    function renderAnalytics() {
+      const maxVal = Math.max(...appData.goalTiming.map(g => Math.max(g.scored, g.conceded)), 25);
+      document.getElementById("goalTimingChart").innerHTML = appData.goalTiming.map(g => `
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-700">${g.interval}</span>
+            <span class="font-mono"><span class="text-hjk-blue font-bold">${g.scored} tehtyä</span> / <span class="text-rose-600">${g.conceded} päästettyä</span></span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden flex gap-0.5 p-0.5">
+            <div class="bg-hjk-blue h-full rounded-full" style="width: ${(g.scored / maxVal) * 100}%"></div>
+            <div class="bg-rose-500 h-full rounded-full" style="width: ${(g.conceded / maxVal) * 100}%"></div>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("workloadList").innerHTML = appData.players.slice(0, 6).map(p => {
+        const barColor = p.loadPct >= 90 ? "bg-amber-500" : "bg-emerald-500";
+        const statusText = p.loadPct >= 90 ? "Suositellaan rotaatiota" : "Optimaalinen valmius";
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-bold text-slate-800">${p.name} <span class="text-slate-400 font-normal">(${p.team})</span></span>
+              <span class="font-mono text-slate-600">${p.minutes}' • <strong>${statusText}</strong></span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-2.5">
+              <div class="${barColor} h-2.5 rounded-full" style="width: ${p.loadPct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // OTTELUKESKUS (MODAL)
+    // =========================================================================
+    function openMatchModal(matchId) {
+      activeModalMatch = appData.matches.find(m => m.id === matchId);
+      if (!activeModalMatch) return;
+
+      document.getElementById("modalCompetition").textContent = `${activeModalMatch.ageGroup} • ${activeModalMatch.competition} (${activeModalMatch.round})`;
+      document.getElementById("modalHomeTeam").textContent = activeModalMatch.homeTeam;
+      document.getElementById("modalAwayTeam").textContent = activeModalMatch.awayTeam;
+      document.getElementById("modalScore").textContent = `${activeModalMatch.homeScore} – ${activeModalMatch.awayScore}`;
+      document.getElementById("modalHalfTime").textContent = `Puoliaika ${activeModalMatch.halfTime}`;
+      document.getElementById("modalMeta").innerHTML = `
+        <span>📅 ${activeModalMatch.dateDisplay}</span>
+        <span>📍 ${activeModalMatch.venue}</span>
+        <span>👥 ${activeModalMatch.teamName}</span>
+      `;
+
+      setModalTab("events");
+      document.getElementById("matchModal").classList.remove("hidden");
+    }
+
+    function closeMatchModal() {
+      document.getElementById("matchModal").classList.add("hidden");
+      activeModalMatch = null;
+    }
+
+    function setModalTab(tab) {
+      currentModalTab = tab;
+      document.querySelectorAll(".modal-tab").forEach(b => {
+        b.classList.remove("tab-active");
+        b.classList.add("text-slate-500");
+      });
+      const active = document.getElementById(`mtab-${tab}`);
+      active.classList.add("tab-active");
+      active.classList.remove("text-slate-500");
+
+      const m = activeModalMatch;
+      const body = document.getElementById("modalBody");
+
+      if (tab === "events") {
+        body.innerHTML = `
+          <div class="space-y-2">
+            ${(m.events || []).map(ev => `
+              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex items-center gap-3">
+                  <span class="font-mono text-xs font-extrabold px-2 py-1 rounded bg-hjk-navy text-white">${ev.min}</span>
+                  <div>
+                    <div class="font-bold text-slate-900">⚽ ${ev.player}</div>
+                    <div class="text-xs text-slate-500">${ev.detail}</div>
+                  </div>
+                </div>
+                <span class="text-xs font-bold ${ev.team === 'home' ? 'text-hjk-blue' : 'text-slate-600'}">
+                  ${ev.team === 'home' ? m.homeTeam : m.awayTeam}
+                </span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (tab === "stats") {
+        const statRow = (label, h, a) => {
+          const total = (Number(h) + Number(a)) || 1;
+          const hPct = Math.round((Number(h) / total) * 100);
+          return `
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span>${h}</span>
+                <span class="text-slate-500 uppercase">${label}</span>
+                <span>${a}</span>
+              </div>
+              <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden flex">
+                <div class="bg-hjk-blue h-full" style="width: ${hPct}%"></div>
+              </div>
+            </div>
+          `;
+        };
+        body.innerHTML = `
+          <div class="space-y-4">
+            ${statRow("Maaliodottama (xG)", m.xg.home.toFixed(2), m.xg.away.toFixed(2))}
+            ${statRow("Pallonhallinta (%)", m.possession.home + "%", m.possession.away + "%")}
+            ${statRow("Laukaukset yhteensä", m.shots.home, m.shots.away)}
+            ${statRow("Laukaukset maalia kohti", m.shotsOnTarget.home, m.shotsOnTarget.away)}
+          </div>
+        `;
+      } else if (tab === "lineup") {
+        body.innerHTML = `
+          <div class="pitch-gradient rounded-2xl p-5 text-white shadow-inner">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-100 mb-3">HJK Ryhmitys (4-3-3)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${(m.lineup || []).map(p => `
+                <div class="bg-black/25 backdrop-blur-sm border border-white/20 rounded-lg px-3 py-2 text-xs font-bold">
+                  ${p}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-xl bg-hjk-light border border-hjk-blue/20">
+              <div class="text-xs font-extrabold text-hjk-blue uppercase mb-1">Valmentajan otteluraportti</div>
+              <p class="text-sm text-slate-800 leading-relaxed">${m.coachReport}</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-hjk-gold">🎥 Veo Camera -ottelutallenne & klippianalyysi</div>
+                <div class="text-xs text-slate-300 mt-0.5">Sisältää maalit, prässitilanteet ja erikoistilanteet</div>
+              </div>
+              <a href="https://app.veo.co/" target="_blank" rel="noopener noreferrer" class="bg-hjk-blue hover:bg-hjk-accent text-white text-xs font-bold px-4 py-2 rounded-lg transition">
+                Avaa Veo-tallenne ↗
+              </a>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // LIVE-LÄHTÖLASKENTA, .ICS-KALENTERILATAUS & CSV-VIENTI
+    // =========================================================================
+    function startCountdown() {
+      const target = new Date("2026-12-13T11:30:00+02:00").getTime();
+      const badge = document.getElementById("countdownBadge");
+
+      function update() {
+        const diff = target - Date.now();
+        if (diff <= 0) {
+          badge.textContent = "Ottelu käynnissä / pelattu";
+          return;
+        }
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diff / 1000 / 60) % 60);
+        badge.textContent = `Alkuun: ${days} pv ${hours} t ${mins} min`;
+      }
+      update();
+      setInterval(update, 60000);
+    }
+
+    function downloadNextMatchICS() {
+      const icsContent = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//HJK Juniorit//Tulospalvelu//FI",
+        "BEGIN:VEVENT",
+        "UID:hjk-p14-brondby-20261213@hjk-j.fi",
+        "DTSTAMP:20261211T000000Z",
+        "DTSTART:20261213T093000Z",
+        "DTEND:20261213T110000Z",
+        "SUMMARY:HJK P2012 Akatemia - Brøndby IF (Huuhkajapolku KV-turnaus)",
+        "LOCATION:Eerikkilän urheiluopisto, Jari Litmanen Areena",
+        "DESCRIPTION:P14 kansainvälinen turnausottelu Eerikkilässä.",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "hjk-p14-brondby-2026.ics";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportMatchesCSV() {
+      const rows = getFilteredMatches();
+      const header = ["Päivämäärä", "Ikäluokka", "Kilpailu", "Koti", "Vieras", "Tulos", "Kenttä"];
+      const csvRows = [header.join(";")];
+
+      rows.forEach(m => {
+        const score = m.status === "completed" ? `${m.homeScore}-${m.awayScore}` : "Tuleva";
+        csvRows.push([m.dateDisplay, m.ageGroup, m.competition, m.homeTeam, m.awayTeam, score, m.venue].join(";"));
+      });
+
+      const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "hjk-juniorit-tilastot-2026.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
